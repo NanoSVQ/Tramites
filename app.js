@@ -75,7 +75,7 @@ const DB = (() => {
 })();
 
 /* ========== Estado ========== */
-const DATOS0 = { trato: '', nombre: '', ap1: '', ap2: '', sigrid: 'ap1', dni: '', jefeTrato: 'D.', jefe: '', categoria: '', parque: '', turno: '', firma: '', pruebas: false, correoPruebas: '', tel: '', correo: '' };
+const DATOS0 = { trato: '', nombre: '', ap1: '', ap2: '', sigrid: 'ap1', apodo: '', dni: '', jefeTrato: 'D.', jefe: '', categoria: '', parque: '', turno: '', firma: '', pruebas: false, correoPruebas: '', tel: '', correo: '' };
 const AJUSTES0 = { calendario: '', epi: '', portal: '' };
 let D = Object.assign({}, DATOS0, load('tr.datos', {}));
 let AJ = Object.assign({}, AJUSTES0, load('tr.ajustes', {}));
@@ -93,7 +93,10 @@ const correoEpi = () => AJ.epi || CONFIG.correos.epi;
 const portal = () => AJ.portal || CONFIG.portal.url;
 const esTram = id => CONFIG.tramites.find(t => t.id === id);
 
-function nombreCompleto(d = D) {
+/* Quien sale en SIGRID va en mayúsculas; si es un apodo, se añade detrás del nombre */
+const apodo = (d = D) => d.sigrid === 'otro' ? mayus(d.apodo) : '';
+function nombreCompleto(d = D) { const n = nombrePropio(d), a = apodo(d); return n && a ? `${n} (en SIGRID: ${a})` : n; }
+function nombrePropio(d = D) {
   const p = ['nombre', 'ap1', 'ap2'].map(k => k === d.sigrid ? mayus(d[k]) : trim(d[k])).filter(Boolean).join(' ');
   return p ? (d.trato ? d.trato + ' ' : '') + p : '';
 }
@@ -141,7 +144,7 @@ function textosTraslado(b) {
 }
 const aHtml = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 function bloqueDatos(parque) {
-  return [['Nombre', nombreCompleto()], ['DNI', mayus(D.dni)], ['Categoría', trim(D.categoria)], ['Parque', parque === undefined ? mayus(D.parque) : parque], ['Turno', turnoTxt().replace(/^turno\s*/i, '')], ['Teléfono', trim(D.tel)], ['Correo', trim(D.correo)]]
+  return [['Nombre', nombrePropio()], ['Nombre en SIGRID', apodo()], ['DNI', mayus(D.dni)], ['Categoría', trim(D.categoria)], ['Parque', parque === undefined ? mayus(D.parque) : parque], ['Turno', turnoTxt().replace(/^turno\s*/i, '')], ['Teléfono', trim(D.tel)], ['Correo', trim(D.correo)]]
     .filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
 }
 function correoDe(t, b) {
@@ -252,7 +255,7 @@ function adjuntos(t, { titulo = 'Adjuntos', camara = false, pie = '' } = {}) {
   </div>${pie ? `<p class="hint">${pie}</p>` : ''}`;
 }
 const pieForm = (t, txt = 'Podrás revisarlo antes de enviar', off = false) => `<div class="pie-form"><button type="button" class="btn" data-act="siguiente" data-t="${t}" ${off ? 'disabled' : ''}>Siguiente</button><p class="hint">${txt}</p></div>`;
-const segmento = (attr, ops, val) => `<div class="seg">${ops.map(([v, l]) => `<button type="button" ${attr} data-v="${esc(v)}" class="${v === val ? 'on' : ''}" aria-pressed="${v === val}">${l}</button>`).join('')}</div>`;
+const segmento = (attr, ops, val) => `<div class="seg ${ops.length > 3 ? 'cuatro' : ''}">${ops.map(([v, l]) => `<button type="button" ${attr} data-v="${esc(v)}" class="${v === val ? 'on' : ''}" aria-pressed="${v === val}">${l}</button>`).join('')}</div>`;
 const parques = () => `<datalist id="parques">${load('tr.parques', []).map(p => `<option value="${esc(p)}">`).join('')}</datalist>`;
 const entrada = (b, k, extra = '') => `<input data-b="${k}" value="${esc(b[k])}" autocomplete="off" ${extra}>`;
 
@@ -264,7 +267,7 @@ V.inicio = () => `${banda()}${avisoDatos()}
 
 V.calendario = () => { const b = borrador('calendario');
   return `${volver()}${cabecera('Incidencia de calendario')}${banda()}
-  <div class="card"><p>De lunes a viernes, de 9:00 a 13:00, llama a gestión de calendario y avisa a tu Jefe de Parque o Zona. Además, manda este correo explicando la incidencia; tus datos, parque y turno se añaden solos.</p>
+  <div class="card"><p>De lunes a viernes, de 9:00 a 13:00, llama a gestión de calendario y avisa a tu Jefe de Parque o Zona. Además, manda un correo a <b>${esc(correoCal())}</b> explicando la incidencia; tus datos, parque y turno se añaden solos.</p>
     <p><b>Solo si puede dejar un parque inoperativo en las 48 h siguientes</b>, avisa también al Mando de Guardia.</p>
     <p class="hint">Según el procedimiento del SIGRID de 17/09/2024.</p></div>
   <div class="card filas">${telefonos(CONFIG.telefonosCalendario)}${filaDoc('incidencias', 'Procedimiento de notificación de incidencias (SIGRID)')}</div>
@@ -329,7 +332,7 @@ V.revisar = t => {
     return `${vuelta}${cabecera('Revisa el correo', tr.titulo)}${banda()}${D.pruebas ? '' : avisoDatos()}
     <div class="card">
       ${campo('Para', `<input type="email" inputmode="email" data-m="para" value="${esc(para)}" ${D.pruebas ? 'disabled' : ''} autocomplete="off" autocapitalize="off" placeholder="correo@dipusevilla.es" class="${para && malo ? 'invalid' : ''}">`)}
-      ${t === 'calendario' && !D.pruebas && !correoCal() ? '<p class="hint">Escribe el correo de gestión de calendario que indica el procedimiento. Se guardará para la próxima vez.</p>' : ''}
+      ${D.pruebas ? '' : '<p class="hint">Lo que cambies aquí vale solo para este correo. Si la dirección ha cambiado, guárdala en <a href="#/ajustes">Ajustes</a>.</p>'}
       ${campo('Asunto', `<input data-m="asunto" value="${esc(m.asunto)}" autocomplete="off">`)}
       ${campo('Mensaje', `<textarea class="alto" data-m="cuerpo">${esc(m.cuerpo)}</textarea>`)}</div>
     ${n ? `<h2>Enviar con ${n} adjunto${n > 1 ? 's' : ''}</h2><div class="card"><ol class="pasos">
@@ -383,7 +386,7 @@ V.datos = () => { const e = ED || (ED = { ...D }), inp = (k, l, x = '') => campo
   return `${subMenu('datos')}${cabecera('Mis datos', 'Se guardan solo en este móvil y rellenan todos los trámites.')}
   <h2>Identificación</h2><div class="card"><span class="label">Tratamiento</span>${segmento('data-act="dato" data-k="trato"', [['', 'Ninguno'], ['D.', 'D.'], ['Dña.', 'Dña.']], e.trato)}
     ${inp('nombre', 'Nombre', 'autocomplete="given-name" autocapitalize="words"')}${inp('ap1', 'Primer apellido', 'autocomplete="off" autocapitalize="words"')}${inp('ap2', 'Segundo apellido', 'autocomplete="off" autocapitalize="words"')}
-    <span class="label">¿Cuál sale en el cuadrante de SIGRID?</span>${segmento('data-act="dato" data-k="sigrid"', [['nombre', 'Nombre'], ['ap1', '1er apellido'], ['ap2', '2º apellido']], e.sigrid)}<p class="sale" id="saleNombre">${esc(nombreCompleto(e))}</p>
+    <span class="label">¿Cuál sale en el cuadrante de SIGRID?</span>${segmento('data-act="dato" data-k="sigrid"', [['nombre', 'Nombre'], ['ap1', '1er apellido'], ['ap2', '2º apellido'], ['otro', 'Otro']], e.sigrid)}${e.sigrid === 'otro' ? inp('apodo', 'Nombre o apodo en SIGRID', 'autocomplete="off" autocapitalize="characters" placeholder="Tal como sale en el cuadrante"') : ''}<p class="sale" id="saleNombre">${esc(nombreCompleto(e))}</p>
     ${inp('dni', 'DNI <em>(opcional)</em>', 'autocomplete="off" autocapitalize="characters"')}</div>
   <h2>Destino</h2><div class="card">${inp('categoria', 'Categoría', 'autocomplete="off" placeholder="Bombero, Jefe de dotación…"')}${inp('parque', 'Parque', 'autocomplete="off" autocapitalize="words"')}${inp('turno', 'Turno', 'autocomplete="off" placeholder="Turno 2"')}
     <span class="label">Jefe de Parque/Zona</span>${segmento('data-act="dato" data-k="jefeTrato"', [['', 'Ninguno'], ['D.', 'D.'], ['Dña.', 'Dña.']], e.jefeTrato)}${inp('jefe', 'Nombre del Jefe de Parque/Zona', 'autocomplete="off" autocapitalize="words"')}</div>
@@ -399,10 +402,11 @@ V.datos = () => { const e = ED || (ED = { ...D }), inp = (k, l, x = '') => campo
 
 let avisoInstalar = null;
 const instalada = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+const porDefecto = k => AJ[k] ? `<p class="hint">Cambiado por ti. Por defecto: ${esc(CONFIG.correos[k])}. Para volver a él, deja el campo vacío y guarda.</p>` : '';
 V.ajustes = () => { const tema = load('tr.tema', 'auto');
   return `${subMenu('ajustes')}${cabecera('Ajustes')}
   <div class="card"><h2>Instalar en el inicio</h2>${instalada() ? '<p>Abierta como aplicación instalada.</p>' : `<p><b>iPhone:</b> Safari › Compartir › «Añadir a pantalla de inicio».<br><b>Android:</b> menú ⋮ de Chrome › «Instalar aplicación».</p><p class="hint">En iPhone, instálala antes de rellenar Mis datos: la app instalada no ve lo que guardaste en Safari.</p>${avisoInstalar ? '<div class="row-btns"><button type="button" class="btn" data-act="instalar">Instalar en este dispositivo</button></div>' : ''}`}</div>
-  <div class="card"><h2>Destinatarios</h2>${campo('Gestión de calendario', `<input type="email" data-aj="calendario" value="${esc(correoCal())}" autocapitalize="off" autocomplete="off" placeholder="Sin configurar">`)}${campo('Limpieza de EPI', `<input type="email" data-aj="epi" value="${esc(correoEpi())}" autocapitalize="off" autocomplete="off">`)}
+  <div class="card"><h2>Destinatarios</h2>${campo('Gestión de calendario', `<input type="email" data-aj="calendario" value="${esc(correoCal())}" autocapitalize="off" autocomplete="off" placeholder="${esc(CONFIG.correos.calendario)}">`)}${porDefecto('calendario')}${campo('Limpieza de EPI', `<input type="email" data-aj="epi" value="${esc(correoEpi())}" autocapitalize="off" autocomplete="off" placeholder="${esc(CONFIG.correos.epi)}">`)}${porDefecto('epi')}
     ${campo('Enlace a Mi Oficina 2.0 <em>(opcional)</em>', `<input type="url" inputmode="url" data-aj="portal" value="${esc(portal())}" autocapitalize="off" autocomplete="off" placeholder="https://…">`)}<div class="row-btns"><button type="button" class="btn sec" data-act="aj-guardar">Guardar</button></div></div>
   <div class="card"><h2>Apariencia</h2>${segmento('data-act="tema"', [['auto', 'Automático'], ['claro', 'Claro'], ['noche', 'Noche']], tema)}</div>
   <p class="hint">Versión ${VERSION} · Herramienta no oficial, hecha por compañeros.</p>`; };
@@ -480,7 +484,7 @@ function aprendeParques(...l) {
 const mailDe = t => { const m = borrador(t).mail; return { para: trim(D.pruebas ? D.correoPruebas : m.para), asunto: (D.pruebas ? '[PRUEBA] ' : '') + m.asunto, cuerpo: m.cuerpo }; };
 function destinoOk(t) {
   const m = mailDe(t);
-  if (esCorreo(m.para)) { if (t === 'calendario' && !D.pruebas && !correoCal()) { AJ.calendario = m.para; store('tr.ajustes', AJ); } return m; }
+  if (esCorreo(m.para)) return m;
   toast(D.pruebas ? 'El correo de pruebas no es válido' : 'Escribe un destinatario válido', 'ko'); const i = $('[data-m="para"]'); if (i && !i.disabled) { i.classList.add('invalid'); i.focus(); } return null;
 }
 function siguiente(t) {
@@ -577,13 +581,14 @@ const ACC = {
     if (e.pdf) { const p = await DB.get('pdfs', e.id); if (p) { abreVisor(p.name, p.buf, p.name); return; } }
     const d = $('#dlg'); d.innerHTML = `<h1>${esc(e.titulo)}</h1><p>${esc(e.detalle)}</p>${e.cuerpo ? `<p><b>${esc(e.asunto)}</b></p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(e.cuerpo)}</p>` : ''}<div class="row-btns"><button type="button" class="btn sec" data-act="dlg-no">Cerrar</button></div>`; d.showModal(); },
   'env-borrar': async x => { const e = ENV.find(y => y.id === x.dataset.id); if (!await preguntar({ titulo: '¿Borrar del historial?', texto: 'Solo se borra la anotación de este móvil. Lo que ya enviaste sigue enviado.', si: 'Borrar', peligro: true })) return; ENV = ENV.filter(y => y !== e); store('tr.enviados', ENV); if (e.pdf) DB.del('pdfs', e.id); repinta(); },
-  dato: x => { ED[x.dataset.k] = x.dataset.v; repinta(); },
+  dato: x => { ED[x.dataset.k] = x.dataset.v; repinta(); if (x.dataset.v === 'otro' && !ED.apodo) $('[data-d="apodo"]').focus(); },
   'firma-dibujar': firmar, 'firma-quitar': () => { ED.firma = ''; repinta(); },
   'datos-vaciar': async () => { if (await preguntar({ titulo: '¿Vaciar todos los campos?', texto: 'No se borra nada hasta que pulses Guardar. Si te equivocas, pulsa Cancelar.', si: 'Vaciar', peligro: true })) { ED = { ...DATOS0 }; repinta(); } },
   'datos-cancelar': () => { ED = null; location.hash = '#/'; },
   'datos-guardar': () => {
     if (ED.pruebas && !esCorreo(ED.correoPruebas)) { toast('Corrige el correo de pruebas', 'ko'); const i = $('[data-d="correoPruebas"]'); i.classList.add('invalid'); i.focus(); return; }
     if (trim(ED.correo) && !esCorreo(ED.correo)) { toast('Corrige tu correo', 'ko'); const i = $('[data-d="correo"]'); i.classList.add('invalid'); i.focus(); return; }
+    if (ED.sigrid === 'otro' && !trim(ED.apodo)) { toast('Escribe el nombre que sale en SIGRID', 'ko'); const i = $('[data-d="apodo"]'); i.classList.add('invalid'); i.focus(); return; }
     const antes = mayus(D.parque); Object.keys(ED).forEach(k => { if (typeof ED[k] === 'string' && k !== 'firma') ED[k] = trim(ED[k]); });
     if (!store('tr.datos', ED)) return; D = { ...ED }; ED = null; aprendeParques(D.parque);
     ['traslado', 'descontaminacion'].forEach(t => { const b = BORR[t], k = t === 'traslado' ? 'origen' : 'parque'; if (b && (!trim(b[k]) || mayus(b[k]) === antes)) b[k] = mayus(D.parque); if (b) delete b.mail; }); if (BORR.calendario) delete BORR.calendario.mail; guardaBorr();
@@ -629,6 +634,8 @@ document.addEventListener('change', async e => {
     repinta(); }
   else if (d.file === 'firma') { const u = URL.createObjectURL(files[0]); try { const im = await cargaImg(u); ED.firma = recorta(im, 0, 0, im.naturalWidth, im.naturalHeight); repinta(); } catch (x) { toast('No se puede leer esa imagen', 'ko'); } URL.revokeObjectURL(u); }
 });
+const pintaRed = () => { const e = $('#estadoRed'), on = navigator.onLine !== false; e.textContent = on ? 'En línea' : 'Sin conexión'; e.classList.toggle('off', !on); };
+window.addEventListener('online', pintaRed); window.addEventListener('offline', pintaRed); pintaRed();
 window.addEventListener('hashchange', navega);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); avisoInstalar = e; if (ruta.v === 'ajustes') repinta(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => aplicarTema(load('tr.tema', 'auto')));

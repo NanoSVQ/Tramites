@@ -5,8 +5,8 @@
  * con Control vehicular, Check-list y Libro de incidencias.
  */
 const PREFIJO = 'tramites-';
-const CACHE = PREFIJO + 'v1';
-const ARCHIVOS = ['./', './index.html', './styles.css', './config.js', './pdf.js', './app.js', './manifest.webmanifest',
+const CACHE = PREFIJO + 'v2';
+const ARCHIVOS = ['./', './index.html', './styles.css', './config.js', './pdf.js', './app.js', './manifest.webmanifest', './logo.png',
   './pdf.min.mjs', './pdf.worker.min.mjs',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 

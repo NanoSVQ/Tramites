@@ -10,7 +10,8 @@ const CONFIG = {
   ciudadFirma: 'Sevilla',
 
   correos: {
-    calendario: '',                            // sin confirmar: se pide la primera vez y se guarda en el móvil
+    // Direcciones por defecto. Cada usuario puede cambiarlas en Ajustes sin tocar este archivo.
+    calendario: 'incidenciascalendario@dipusevilla.es',
     epi: 'limpiezaepi@dipusevilla.es'
   },
 
@@ -68,7 +69,9 @@ const PROMPT_ORIGINAL = `Un compañero ha creado una App que genera documentos p
 
 [Decisión] El código de TestFlight no es accesible: se reconstruye desde cero a partir de 11 capturas y un vídeo de la app.
 
-[Decisión] Misma estructura y estética que Control vehicular, Check-list y Libro de incidencias: web instalable (PWA) en HTML + CSS + JS, publicada en GitHub Pages. Los datos se quedan en el móvil.`;
+[Decisión] Misma estructura y estética que Control vehicular, Check-list y Libro de incidencias: web instalable (PWA) en HTML + CSS + JS, publicada en GitHub Pages. Los datos se quedan en el móvil.
+
+[Cambios del 15/12/2026] Cabecera con el logotipo, igual que en Libro de incidencias. Correo de gestión de calendario por defecto, modificable en Ajustes. Opción «Otro» para quien sale en el cuadrante de SIGRID con un apodo.`;
 
 /* Aplica el tema antes de pintar (evita parpadeo) */
 function aplicarTema(t) {
